@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NORY · Game On Responsibilities</title>
+<style>
+  :root{
+    --purple:#6B2FB3; --purple-d:#4a1f7d; --purple-l:#efe7fb;
+    --blue:#1f7ae0;  --blue-l:#e4f0fd;
+    --amber:#f08a16; --amber-l:#fdeedb;
+    --green:#16a34a; --red:#dc2626;
+    --ink:#241b34; --muted:#6b6480; --line:#e7e2f0;
+    --bg:#f5f2fb; --card:#ffffff;
+    --bar:64px;
+    --shadow:0 6px 18px rgba(74,31,125,.10);
+    --shadow-lg:0 18px 40px rgba(74,31,125,.28);
+    font-family: Arial, Helvetica, "Segoe UI", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;}
+  button{font-family:inherit;cursor:pointer;}
+  .hidden{display:none !important;}
+
+  /* ---------- START SCREEN ---------- */
+  #start{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #7d3fce 0%, transparent 55%),
+      radial-gradient(1000px 500px at 110% 120%, #f08a16 0%, transparent 50%),
+      linear-gradient(160deg,#4a1f7d,#2a1247);
+    padding:24px;
+  }
+  .start-card{
+    width:min(560px,100%);background:var(--card);border-radius:22px;padding:34px 32px;
+    box-shadow:var(--shadow-lg);text-align:center;animation:pop .4s ease;
+  }
+  @keyframes pop{from{transform:scale(.94) translateY(10px);opacity:0}to{transform:none;opacity:1}}
+  .badge{display:inline-block;background:var(--purple-l);color:var(--purple-d);font-weight:700;
+    font-size:12px;letter-spacing:.12em;padding:6px 12px;border-radius:999px;text-transform:uppercase;}
+  .start-card h1{margin:14px 0 6px;font-size:30px;line-height:1.15;color:var(--purple-d);}
+  .start-card p.sub{margin:0 0 22px;color:var(--muted);font-size:15px;line-height:1.5;}
+  .name-row{display:flex;gap:10px;margin:8px 0 6px;}
+  .name-row input{
+    flex:1;border:2px solid var(--line);border-radius:12px;padding:14px 16px;font-size:17px;outline:none;
+    transition:border-color .15s;
+  }
+  .name-row input:focus{border-color:var(--purple);}
+  .btn{
+    border:none;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;color:#fff;
+    background:var(--purple);transition:transform .08s, filter .15s, background .15s;
+  }
+  .btn:hover{filter:brightness(1.06);}
+  .btn:active{transform:translateY(1px) scale(.99);}
+  .btn.ghost{background:#fff;color:var(--purple-d);border:2px solid var(--line);}
+  .btn.amber{background:var(--amber);}
+  .btn.green{background:var(--green);}
+  .btn.slim{padding:9px 14px;font-size:14px;border-radius:10px;}
+  .hint-line{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5;}
+  .resume-tag{margin-top:12px;font-size:13px;color:var(--purple-d);background:var(--purple-l);
+    border-radius:10px;padding:8px 12px;display:none;}
+
+  /* ---------- TOOLBAR ---------- */
+  header.bar{
+    position:sticky;top:0;z-index:30;height:var(--bar);
+    display:flex;align-items:center;gap:14px;padding:0 16px;
+    background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  }
+  .bar .logo{font-weight:800;color:var(--purple-d);font-size:17px;white-space:nowrap;}
+  .bar .logo span{color:var(--amber);}
+  .who{font-size:13px;color:var(--muted);white-space:nowrap;}
+  .who b{color:var(--ink);}
+  .stat{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;
+    background:var(--purple-l);color:var(--purple-d);border-radius:10px;padding:7px 12px;white-space:nowrap;}
+  .stat.time{background:var(--amber-l);color:#9a560a;}
+  .spacer{flex:1;}
+  .bar .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+  @media(max-width:760px){
+    header.bar{height:auto;min-height:0;flex-wrap:wrap;padding:8px 10px;gap:6px;background:#fff;}
+    .bar .logo{font-size:14px;}
+    .spacer{display:none;}
+    .stat{padding:6px 9px;font-size:13px;}
+    .who{order:5;width:auto;margin-left:auto;font-size:11px;}
+    .bar .actions{width:100%;order:4;justify-content:space-between;gap:6px;}
+    .bar .actions .btn{flex:1 1 auto;text-align:center;padding:8px 6px;font-size:12px;}
+  }
+
+  /* progress bar */
+  .progress{height:5px;background:var(--line);position:sticky;top:var(--bar);z-index:25;}
+  .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--amber));
+    transition:width .35s ease;}
+  @media(max-width:760px){.progress{top:auto;position:static;}}
+
+  /* ---------- LAYOUT ---------- */
+  .wrap{max-width:1280px;margin:0 auto;padding:16px;}
+  .howto{font-size:13.5px;color:var(--muted);margin:4px 2px 14px;line-height:1.5;}
+  .howto b{color:var(--purple-d);}
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start;}
+  @media(max-width:980px){.layout{display:flex;flex-direction:column;align-items:stretch;}}
+
+  /* ---------- BOARD ---------- */
+  .board{display:flex;flex-direction:column;gap:12px;}
+  .row{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;
+    display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(180px,1fr) minmax(180px,1fr);
+    gap:12px;align-items:stretch;box-shadow:var(--shadow);position:relative;
+  }
+  .row .rownum{position:absolute;left:-10px;top:-10px;width:26px;height:26px;border-radius:50%;
+    background:var(--purple);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;
+    justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2;}
+  .row.solved{border-color:var(--green);box-shadow:0 0 0 2px rgba(22,163,74,.25), var(--shadow);}
+  @media(max-width:620px){.row{grid-template-columns:1fr;}}
+
+  /* cards */
+  .card{
+    border-radius:12px;padding:11px 12px;border:1px solid var(--line);background:#fff;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);user-select:none;touch-action:none;
+    border-left:5px solid var(--muted);min-height:64px;display:flex;flex-direction:column;justify-content:center;
+    transition:box-shadow .12s, transform .06s;
+  }
+  .card .ct{font-weight:800;font-size:13.5px;line-height:1.25;}
+  .card .cd{font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:4px;}
+  .card.r{border-left-color:var(--purple);background:linear-gradient(180deg,#fff, #faf7ff);}
+  .card.a{border-left-color:var(--blue);cursor:grab;}
+  .card.b{border-left-color:var(--amber);cursor:grab;}
+  .card.a:active,.card.b:active{cursor:grabbing;}
+  .card.draggable:hover{box-shadow:var(--shadow);transform:translateY(-1px);}
+  .card.selected{outline:3px solid var(--purple);outline-offset:2px;box-shadow:var(--shadow-lg);}
+  .card.ghosting{opacity:.35;}
+  .card.shake{animation:shake .3s;}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+  /* slots */
+  .slot{
+    border-radius:12px;border:2px dashed var(--line);background:#fbfaff;min-height:64px;
+    display:flex;align-items:center;justify-content:center;padding:4px;position:relative;transition:border-color .12s, background .12s;
+  }
+  .slot .lbl{position:absolute;top:6px;left:10px;font-size:10px;font-weight:800;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);pointer-events:none;}
+  .slot.a .lbl{color:var(--blue);}
+  .slot.b .lbl{color:var(--amber);}
+  .slot.empty{padding-top:20px;}
+  .slot .card{width:100%;margin:0;}
+  .slot.over{border-color:var(--purple);background:var(--purple-l);}
+  .slot.over.bad{border-color:var(--red);background:#fdeaea;}
+  .slot.correct{border-style:solid;border-color:var(--green);background:#eafaf0;}
+  .slot.incorrect{border-style:solid;border-color:var(--red);background:#fdeaea;}
+  .slot.correct .card,.slot.incorrect .card{box-shadow:none;}
+  .tickmark{position:absolute;top:6px;right:8px;font-size:14px;font-weight:900;}
+  .slot.correct .tickmark{color:var(--green);}
+  .slot.incorrect .tickmark{color:var(--red);}
+
+  /* ---------- TRAYS ---------- */
+  .trays{position:sticky;top:calc(var(--bar) + 14px);display:flex;flex-direction:column;gap:14px;}
+  @media(max-width:980px){
+    .trays{position:sticky;bottom:0;top:auto;z-index:20;flex-direction:column;gap:6px;
+      background:#fff;padding:8px;margin:14px -16px 0;border-top:2px solid var(--line);
+      box-shadow:0 -8px 24px rgba(74,31,125,.14);}
+    .tray{flex:none;min-width:0;}
+  }
+  .tray{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;overflow:hidden;}
+  .tray h3{margin:0;padding:11px 14px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);}
+  .tray.a h3{color:var(--blue);background:var(--blue-l);}
+  .tray.b h3{color:#9a560a;background:var(--amber-l);}
+  .tray h3 .count{margin-left:auto;font-size:12px;background:#fff;border-radius:999px;padding:2px 9px;
+    color:var(--ink);border:1px solid var(--line);}
+  .tray .pool{padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto;
+    max-height:calc(100vh - var(--bar) - 130px);min-height:60px;}
+  @media(max-width:980px){
+    .tray h3{padding:7px 10px;font-size:11px;}
+    .tray .pool{flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;gap:8px;padding:8px;}
+    .tray .pool .card{flex:0 0 auto;min-width:158px;max-width:210px;}
+  }
+  .tray .pool.over{background:var(--purple-l);}
+  .tray .empty-note{font-size:12px;color:var(--muted);text-align:center;padding:14px 6px;}
+
+  /* dragging ghost */
+  #ghost{position:fixed;z-index:60;pointer-events:none;width:240px;max-width:70vw;
+    transform:translate(-50%,-50%) rotate(-2deg) scale(1.03);box-shadow:var(--shadow-lg);opacity:.97;}
+
+  /* ---------- WIN OVERLAY ---------- */
+  #win{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+    background:rgba(42,18,71,.55);backdrop-filter:blur(4px);padding:22px;}
+  .win-card{width:min(480px,100%);background:#fff;border-radius:22px;padding:34px 30px;text-align:center;
+    box-shadow:var(--shadow-lg);animation:pop .4s ease;}
+  .win-card .emoji{font-size:54px;}
+  .win-card h2{margin:6px 0 4px;color:var(--purple-d);font-size:28px;}
+  .win-card p{color:var(--muted);margin:0 0 18px;font-size:15px;}
+  .win-stats{display:flex;gap:12px;justify-content:center;margin:0 0 22px;}
+  .win-stats .ws{background:var(--purple-l);border-radius:14px;padding:12px 18px;min-width:96px;}
+  .win-stats .ws .v{font-size:26px;font-weight:900;color:var(--purple-d);}
+  .win-stats .ws .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .win-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+  /* confetti */
+  .confetti{position:fixed;top:-12px;width:10px;height:14px;z-index:65;border-radius:2px;will-change:transform;}
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:80;box-shadow:var(--shadow-lg);max-width:90vw;text-align:center;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.good{background:var(--green);} #toast.bad{background:var(--red);}
+
+  .footer-note{max-width:1280px;margin:18px auto 30px;padding:0 16px;color:var(--muted);font-size:12px;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<!-- ===================== START SCREEN ===================== -->
+<div id="start">
+  <div class="start-card">
+    <span class="badge">NORY · Site Director Training</span>
+    <h1>Game On Responsibilities</h1>
+    <p class="sub">Match each <b style="color:var(--purple)">Responsibility</b> with its correct
+      <b style="color:var(--blue)">Assessment Method</b> and <b style="color:var(--amber)">Bonus</b>.
+      Drag the cards into place — fastest perfect board wins.</p>
+    <div class="name-row">
+      <input id="nameInput" placeholder="Type your name to start…" autocomplete="off" />
+      <button class="btn" id="startBtn">Play →</button>
+    </div>
+    <div class="resume-tag" id="resumeTag"></div>
+    <p class="hint-line">Each player gets their own board on this device — your progress saves automatically.
+      Running a group? Everyone opens this same page and types their own name.</p>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="hidden">
+  <header class="bar">
+    <div class="logo">NORY<span>·</span> Responsibilities</div>
+    <div class="stat time">⏱ <span id="timer">0:00</span></div>
+    <div class="stat">✓ <span id="score">0</span>/12</div>
+    <div class="spacer"></div>
+    <div class="actions">
+      <button class="btn green slim" id="checkBtn">Check answers</button>
+      <button class="btn ghost slim" id="shuffleBtn">Shuffle</button>
+      <button class="btn ghost slim" id="revealBtn">Reveal</button>
+      <button class="btn ghost slim" id="resetBtn">Reset</button>
+      <button class="btn ghost slim" id="switchBtn">Switch player</button>
+    </div>
+    <div class="who">Player: <b id="whoName">—</b></div>
+  </header>
+  <div class="progress"><i id="progBar"></i></div>
+
+  <div class="wrap">
+    <p class="howto">
+      <b>How to play:</b> Drag a card from the trays into a slot — or tap a card, then tap the slot.
+      Each responsibility needs one Assessment and one Bonus. Hit <b>Check answers</b> anytime.
+    </p>
+    <div class="layout">
+      <div class="board" id="board"></div>
+      <div class="trays">
+        <div class="tray a">
+          <h3>🔍 Assessment cards <span class="count" id="countA">0</span></h3>
+          <div class="pool" id="poolA" data-tray="a"></div>
+        </div>
+        <div class="tray b">
+          <h3>⭐ Bonus cards <span class="count" id="countB">0</span></h3>
+          <div class="pool" id="poolB" data-tray="b"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note">
+    NORY Site Director Assessment &amp; Responsibility Matching Activity · 12 matches · 36 cards.
+    Built from the “Game On Responsibilities” facilitator guide.
+  </div>
+</div>
+
+<div id="win" class="hidden">
+  <div class="win-card">
+    <div class="emoji">🏆</div>
+    <h2>Perfect board!</h2>
+    <p id="winSub">All 12 responsibilities matched correctly.</p>
+    <div class="win-stats">
+      <div class="ws"><div class="v" id="winTime">0:00</div><div class="k">Time</div></div>
+      <div class="ws"><div class="v">12/12</div><div class="k">Matched</div></div>
+    </div>
+    <div class="win-actions">
+      <button class="btn amber" id="shareBtn">Copy my result</button>
+      <button class="btn ghost" id="playAgainBtn">Play again</button>
+      <button class="btn ghost" id="reviewBtn">Review board</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================ DATA ============================ */
+const MATCHES = [
+  {id:1,
+   r:{t:"Complete Morning Meeting Gameplan", d:"Finalize the gameplan by 6:00 PM the day before with strategic role-plays, then lead an engaging team meeting."},
+   a:{t:"HQ Reviews Morning Meeting Gameplan", d:"HQ reviews the gameplan, shares the morning-meeting guide, and gives individual feedback to the SD."},
+   b:{t:"+1 Point Daily (max 5/week)", d:"Gameplan done by 6 PM prior day with 3+ strategic roleplays and meeting led successfully."}},
+  {id:2,
+   r:{t:"Set Up Sign-In Station Correctly", d:"Set up the station with no missing materials; pick a bubbly team member as choo-choo & line leader."},
+   a:{t:"Site Coach Visit & Airtable Photo", d:"Site coach verification and photo uploaded to Airtable by 9:00 AM."},
+   b:{t:"+2 Points Daily (max 10/week)", d:"Only if you upload the photo and no item is missing from setup."}},
+  {id:3,
+   r:{t:"Complete Daily Coaching Sheet (Airtable)", d:"Fill out thoughtful coaching feedback and goals for all teachers daily."},
+   a:{t:"HQ Reviews & Provides Feedback", d:"HQ quality review of coaching-sheet completion and feedback delivery."},
+   b:{t:"+4 Daily (7 cols) or 1 Partial (4+)", d:"Full completion = all 7 columns. Partial credit at a minimum of 4 columns completed."}},
+  {id:4,
+   r:{t:"Ensure Teachers Lead Outdoor Games", d:"Every lead teacher leads at least one outdoor game and all teachers supervise the kids."},
+   a:{t:"Site Coach Visits", d:"Site coach observes teacher-led games and supervision during outdoor time."},
+   b:{t:"+2 Per Outdoor Video (max 10/week)", d:"Points awarded for videos of teacher-led outdoor activities."}},
+  {id:5,
+   r:{t:"Set Up Extended Care Stations by 3:30 PM", d:"Ensure all extended-care stations are properly set up by 3:30 PM."},
+   a:{t:"Site Coach Visits & Security Cameras", d:"Site coach verification and security-camera monitoring of station setup."},
+   b:{t:"+1 Point Daily (max 5/week)", d:"All extended-care stations properly set up by 3:30 PM."}},
+  {id:6,
+   r:{t:"Organize Storage Room", d:"Maintain organized storage with proper labeling and bins on all shelves."},
+   a:{t:"Site Coach Visits & Photos", d:"Photo verification of all shelves (max 2 per photo) and organization."},
+   b:{t:"+7 Weekly or 2 Partial", d:"Photos of ALL shelves (max 2 per photo) showing properly organized materials."}},
+  {id:7,
+   r:{t:"Ensure All Classes Do the Gamification", d:"Check in with all classrooms to coach, monitor progress, and oversee gamified activities."},
+   a:{t:"Site Coach Visits, Cameras & Videos", d:"Project completion and gamification verified via videos, site visits, and cameras."},
+   b:{t:"+4 Daily All Ages or 1/Age (max 20/wk)", d:"Projects completed per LP; gamification correctly executed and engaging."}},
+  {id:8,
+   r:{t:"Teachers Complete EOD Samples", d:"Collect materials, build samples, and complete setup by 4:00 PM daily."},
+   a:{t:"Site Coach Visits, Cameras & Photos", d:"Material collection and sample completion verified by the 4:00 PM deadline."},
+   b:{t:"+3 Daily or 1 Partial (max 15/week)", d:"Materials collected the day before, divided AM1/AM2/PM, with working samples built."}},
+  {id:9,
+   r:{t:"Send Photos/Texts to Families", d:"Send individual photo updates to families throughout the week."},
+   a:{t:"Self-Report (Screenshots) & HQ Tracking", d:"Customer Happiness reviews & confirms the number of photo updates shared with families."},
+   b:{t:"+5 Per 20 Families (max 25/week)", d:"Must initiate the conversation with a photo update; 20 families = 5 points."}},
+  {id:10,
+   r:{t:"Teachers Upload Photos to Shared Album", d:"Each teacher uploads 50+ photos daily with 20+ reaching families."},
+   a:{t:"HQ Review", d:"Customer Happiness reviews & confirms the number of photos uploaded."},
+   b:{t:"+1 Point Daily (max 5/week)", d:"50+ photos per teacher; 20+ per class reach families after filtering."}},
+  {id:11,
+   r:{t:"Report All Incidents", d:"Report every incident to HQ with no parent complaints about unreported issues."},
+   a:{t:"HQ Parent Communication Review", d:"0% error rate — no incidents brought to HQ's attention by parents."},
+   b:{t:"No Bonus — Deal Breaker System", d:"After one warning, failure = Deal Breaker (no weekly bonus). Required baseline."}},
+  {id:12,
+   r:{t:"Submit Camper Reports", d:"Send comprehensive, error-free reports for all children by 8 PM on Tues/Fri."},
+   a:{t:"HQ Content Verification", d:"Report accuracy, timing, and AI-message error checking."},
+   b:{t:"No Bonus — Penalty System", d:"Late submission = -10 pts. Major errors = -10 pts. Required baseline."}}
+];
+
+/* build card lookup */
+const CARDS = {};
+MATCHES.forEach(m=>{
+  CARDS["a"+m.id] = {id:"a"+m.id, type:"a", matchId:m.id, t:m.a.t, d:m.a.d};
+  CARDS["b"+m.id] = {id:"b"+m.id, type:"b", matchId:m.id, t:m.b.t, d:m.b.d};
+});
+
+/* ============================ STATE ============================ */
+let S = null;           // game state
+let marks = null;       // transient check result: {slotKey:bool}
+let timerInt = null;
+
+const $ = sel => document.querySelector(sel);
+const KEY = name => "nory-rmatch::" + name.trim().toLowerCase();
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function newState(name){
+  const loc = {};
+  Object.keys(CARDS).forEach(id => loc[id] = "tray");
+  return {
+    name,
+    location: loc,
+    rowOrder: shuffle(MATCHES.map(m=>m.id)),
+    trayA: shuffle(MATCHES.map(m=>"a"+m.id)),
+    trayB: shuffle(MATCHES.map(m=>"b"+m.id)),
+    startTs: null,
+    solvedAt: null
+  };
+}
+
+function save(){
+  if(!S) return;
+  try{ localStorage.setItem(KEY(S.name), JSON.stringify(S)); }catch(e){}
+}
+function load(name){
+  try{
+    const raw = localStorage.getItem(KEY(name));
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    // integrity: ensure all cards exist
+    if(!s.location || Object.keys(s.location).length !== 24) return null;
+    return s;
+  }catch(e){ return null; }
+}
+
+/* ============================ HELPERS ============================ */
+function occupantOf(slotKey){
+  for(const id in S.location){ if(S.location[id]===slotKey) return id; }
+  return null;
+}
+function placedCount(){
+  let c=0;
+  for(const id in S.location){ if(S.location[id]!=="tray") c++; }
+  return c;
+}
+function correctSlots(){
+  // returns {slotKey:true/false} for every occupied slot
+  const res = {};
+  MATCHES.forEach(m=>{
+    ["a","b"].forEach(t=>{
+      const key = t+"-"+m.id;
+      const occ = occupantOf(key);
+      if(occ) res[key] = (CARDS[occ].matchId === m.id);
+    });
+  });
+  return res;
+}
+function solvedRows(){
+  let n=0;
+  MATCHES.forEach(m=>{
+    const a = occupantOf("a-"+m.id), b = occupantOf("b-"+m.id);
+    if(a && b && CARDS[a].matchId===m.id && CARDS[b].matchId===m.id) n++;
+  });
+  return n;
+}
+
+/* ============================ RENDER ============================ */
+function cardEl(card, draggable){
+  const el = document.createElement("div");
+  el.className = "card " + card.type + (draggable ? " draggable":"");
+  el.dataset.cardId = card.id;
+  if(draggable) el.dataset.draggable = "1";
+  el.innerHTML = `<div class="ct"></div><div class="cd"></div>`;
+  el.querySelector(".ct").textContent = card.t;
+  el.querySelector(".cd").textContent = card.d;
+  return el;
+}
+
+function render(){
+  // BOARD
+  const board = $("#board");
+  board.innerHTML = "";
+  S.rowOrder.forEach((mid, idx)=>{
+    const m = MATCHES.find(x=>x.id===mid);
+    const row = document.createElement("div");
+    row.className = "row";
+    const aKey = "a-"+mid, bKey = "b-"+mid;
+    const aIsSolved = occupantOf(aKey) && marks && marks[aKey];
+    row.innerHTML = `<div class="rownum">${idx+1}</div>`;
+
+    // responsibility (anchor)
+    const rc = cardEl({id:"r"+mid,type:"r",t:m.r.t,d:m.r.d}, false);
+    row.appendChild(rc);
+
+    // A slot + B slot
+    [["a",aKey,"Assessment"],["b",bKey,"Bonus"]].forEach(([type,key,label])=>{
+      const slot = document.createElement("div");
+      slot.className = "slot " + type;
+      slot.dataset.slot = key;
+      const occ = occupantOf(key);
+      if(occ){
+        slot.appendChild(cardEl(CARDS[occ], true));
+      }else{
+        slot.classList.add("empty");
+        slot.innerHTML = `<span class="lbl">${label}</span>`;
+      }
+      if(marks && key in marks){
+        slot.classList.add(marks[key] ? "correct":"incorrect");
+        const tk = document.createElement("span");
+        tk.className = "tickmark";
+        tk.textContent = marks[key] ? "✓":"✗";
+        slot.appendChild(tk);
+      }
+      row.appendChild(slot);
+    });
+
+    if(solvedRowFor(mid)) row.classList.add("solved");
+    board.appendChild(row);
+  });
+
+  // TRAYS
+  renderPool("a");
+  renderPool("b");
+
+  // STATS
+  const solved = solvedRows();
+  $("#score").textContent = solved;
+  $("#progBar").style.width = (solved/12*100) + "%";
+  $("#countA").textContent = trayCards("a").length;
+  $("#countB").textContent = trayCards("b").length;
+
+  save();
+}
+
+function solvedRowFor(mid){
+  const a = occupantOf("a-"+mid), b = occupantOf("b-"+mid);
+  return a && b && CARDS[a].matchId===mid && CARDS[b].matchId===mid;
+}
+function trayCards(type){
+  const order = type==="a" ? S.trayA : S.trayB;
+  return order.filter(id => S.location[id]==="tray");
+}
+function renderPool(type){
+  const pool = $(type==="a" ? "#poolA":"#poolB");
+  pool.innerHTML = "";
+  const ids = trayCards(type);
+  if(ids.length===0){
+    const n = document.createElement("div");
+    n.className = "empty-note";
+    n.textContent = "All placed ✓";
+    pool.appendChild(n);
+  }else{
+    ids.forEach(id => pool.appendChild(cardEl(CARDS[id], true)));
+  }
+}
+
+/* ============================ PLACEMENT ============================ */
+function place(cardId, target){
+  const card = CARDS[cardId];
+  // type check for slots
+  if(target!=="tray"){
+    const slotType = target[0]; // 'a' or 'b'
+    if(slotType !== card.type){ return false; }
+  }
+  startTimer();
+
+  if(target==="tray"){
+    S.location[cardId] = "tray";
+  }else{
+    const occ = occupantOf(target);
+    const cur = S.location[cardId];
+    if(occ && occ!==cardId){
+      // swap: if dragged card was in a slot, send occupant there; else to tray
+      S.location[occ] = (cur && cur!=="tray") ? cur : "tray";
+    }
+    S.location[cardId] = target;
+  }
+  marks = null; // any move invalidates previous check colors
+  render();
+  maybeWin();
+  return true;
+}
+
+function maybeWin(){
+  if(solvedRows()===12){
+    if(!S.solvedAt){ S.solvedAt = Date.now(); save(); }
+    stopTimer();
+    showWin();
+  }
+}
+
+/* ============================ DRAG + TAP ============================ */
+let selected = null;     // selected cardId (tap mode)
+let drag = null;         // active pointer drag
+
+function clearSelection(){
+  selected = null;
+  document.querySelectorAll(".card.selected").forEach(e=>e.classList.remove("selected"));
+}
+
+function onPointerDown(e){
+  const cardNode = e.target.closest('.card[data-draggable="1"]');
+  if(!cardNode) return;
+  if(e.button !== undefined && e.button !== 0) return;
+  drag = {
+    id: cardNode.dataset.cardId,
+    node: cardNode,
+    startX: e.clientX, startY: e.clientY,
+    moved: false, ghost: null, lastOver: null,
+    pid: e.pointerId
+  };
+  try{ cardNode.setPointerCapture(e.pointerId); }catch(_){}
+}
+
+function onPointerMove(e){
+  if(!drag) return;
+  const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+  if(!drag.moved && Math.hypot(dx,dy) > 7){
+    drag.moved = true;
+    startGhost();
+    clearSelection();
+  }
+  if(drag.moved){
+    e.preventDefault();
+    moveGhost(e.clientX, e.clientY);
+    highlightUnder(e.clientX, e.clientY);
+    autoScroll(e.clientY);
+  }
+}
+
+function onPointerUp(e){
+  if(!drag) return;
+  const d = drag; drag = null;
+  if(d.moved){
+    const target = dropUnder(e.clientX, e.clientY);
+    endGhost(d);
+    clearOver();
+    if(target){
+      const ok = place(d.id, target);
+      if(!ok) shake(d.node);
+    }
+  }else{
+    // tap = toggle selection
+    if(selected === d.id){ clearSelection(); }
+    else{
+      clearSelection();
+      selected = d.id;
+      d.node.classList.add("selected");
+      toast("Now tap a slot to drop it — or tap the card again to cancel.");
+    }
+  }
+}
+
+/* tap-to-place: clicking a slot/tray places the selected card */
+function onContainerClick(e){
+  if(!selected) return;
+  const slot = e.target.closest("[data-slot]");
+  const tray = e.target.closest("[data-tray]");
+  if(slot){
+    const ok = place(selected, slot.dataset.slot);
+    if(ok) clearSelection(); else { toast("That card doesn't go there."); }
+  }else if(tray){
+    place(selected, "tray");
+    clearSelection();
+  }
+}
+
+function startGhost(){
+  const g = drag.node.cloneNode(true);
+  g.id = "ghost";
+  g.classList.remove("selected");
+  document.body.appendChild(g);
+  drag.ghost = g;
+  drag.node.classList.add("ghosting");
+}
+function moveGhost(x,y){
+  if(drag.ghost){ drag.ghost.style.left = x+"px"; drag.ghost.style.top = y+"px"; }
+}
+function endGhost(d){
+  if(d.ghost) d.ghost.remove();
+  if(d.node) d.node.classList.remove("ghosting");
+}
+function dropUnder(x,y){
+  const el = document.elementFromPoint(x,y);
+  if(!el) return null;
+  const slot = el.closest("[data-slot]");
+  if(slot){
+    const cardId = drag ? drag.id : null;
+    return slot.dataset.slot;
+  }
+  const tray = el.closest("[data-tray]");
+  if(tray) return "tray";
+  return null;
+}
+function highlightUnder(x,y){
+  clearOver();
+  const el = document.elementFromPoint(x,y);
+  if(!el) return;
+  const slot = el.closest("[data-slot]");
+  if(slot){
+    const wrongType = drag && slot.dataset.slot[0] !== CARDS[drag.id].type;
+    slot.classList.add("over");
+    if(wrongType) slot.classList.add("bad");
+    return;
+  }
+  const pool = el.closest(".pool");
+  if(pool) pool.classList.add("over");
+}
+function clearOver(){
+  document.querySelectorAll(".slot.over,.slot.bad").forEach(s=>s.classList.remove("over","bad"));
+  document.querySelectorAll(".pool.over").forEach(p=>p.classList.remove("over"));
+}
+function autoScroll(y){
+  const m = 90;
+  if(y < m) window.scrollBy(0, -14);
+  else if(y > window.innerHeight - m) window.scrollBy(0, 14);
+}
+function shake(node){ if(!node) return; node.classList.add("shake"); setTimeout(()=>node.classList.remove("shake"),320); }
+
+/* ============================ TIMER ============================ */
+function startTimer(){
+  if(S.solvedAt) return;
+  if(!S.startTs){ S.startTs = Date.now(); }
+  if(!timerInt){ timerInt = setInterval(updateTimer, 500); }
+}
+function stopTimer(){ if(timerInt){ clearInterval(timerInt); timerInt=null; } updateTimer(); }
+function elapsedMs(){
+  if(!S.startTs) return 0;
+  return (S.solvedAt || Date.now()) - S.startTs;
+}
+function fmt(ms){
+  const s = Math.floor(ms/1000);
+  return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+}
+function updateTimer(){ $("#timer").textContent = fmt(elapsedMs()); }
+
+/* ============================ ACTIONS ============================ */
+function doCheck(){
+  if(placedCount()===0){ toast("Place some cards first!"); return; }
+  marks = correctSlots();
+  render();
+  const solved = solvedRows();
+  const placed = placedCount();
+  if(solved===12){ maybeWin(); return; }
+  let right=0, total=0;
+  for(const k in marks){ total++; if(marks[k]) right++; }
+  toast(`${solved}/12 matches complete · ${right}/${total} cards in the right place`, solved>=8?"good":"");
+}
+function doShuffle(){
+  // reshuffle only the cards still in the trays
+  S.trayA = shuffle(S.trayA);
+  S.trayB = shuffle(S.trayB);
+  marks = null;
+  render();
+  toast("Tray shuffled.");
+}
+function doReveal(){
+  MATCHES.forEach(m=>{ S.location["a"+m.id]="a-"+m.id; S.location["b"+m.id]="b-"+m.id; });
+  marks = correctSlots();
+  render();
+  stopTimer();
+  toast("Answers revealed.","good");
+}
+function doReset(){
+  if(!confirm("Clear your board and start over?")) return;
+  const name = S.name;
+  S = newState(name);
+  marks = null;
+  stopTimer();
+  $("#win").classList.add("hidden");
+  render();
+  updateTimer();
+  toast("Fresh board — good luck!");
+}
+
+/* ============================ WIN ============================ */
+function showWin(){
+  $("#winTime").textContent = fmt(elapsedMs());
+  $("#winSub").textContent = `${S.name}, you matched all 12 responsibilities correctly.`;
+  $("#win").classList.remove("hidden");
+  confetti();
+}
+function copyResult(){
+  const txt = `🏆 NORY "Game On Responsibilities" — ${S.name} matched all 12/12 in ${fmt(elapsedMs())}!`;
+  const done = ()=>toast("Result copied — paste it anywhere.","good");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+  }else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+  const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");done();}catch(e){toast("Copy failed");}ta.remove();
+}
+function confetti(){
+  const colors=["#6B2FB3","#f08a16","#1f7ae0","#16a34a","#e94d8b"];
+  for(let i=0;i<90;i++){
+    const c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"vw";
+    c.style.background=colors[i%colors.length];
+    const dur=2.4+Math.random()*1.8, delay=Math.random()*0.6, rot=Math.random()*720-360;
+    c.style.transition=`transform ${dur}s ease-in ${delay}s, opacity ${dur}s ${delay}s`;
+    document.body.appendChild(c);
+    requestAnimationFrame(()=>{
+      c.style.transform=`translateY(106vh) translateX(${Math.random()*120-60}px) rotate(${rot}deg)`;
+      c.style.opacity="0.2";
+    });
+    setTimeout(()=>c.remove(),(dur+delay)*1000+200);
+  }
+}
+
+/* ============================ TOAST ============================ */
+let toastT=null;
+function toast(msg,kind){
+  const t=$("#toast");
+  t.textContent=msg;
+  t.className="show"+(kind?(" "+kind):"");
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>{t.className="";},2600);
+}
+
+/* ============================ BOOT ============================ */
+function enterGame(name, state){
+  S = state || newState(name);
+  S.name = name;
+  marks = null;
+  $("#start").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  $("#whoName").textContent = name;
+  // restore URL for shareable per-player pages
+  try{
+    const u = new URL(window.location.href);
+    u.searchParams.set("name", name);
+    history.replaceState(null,"",u.toString());
+  }catch(_){}
+  render();
+  if(S.startTs && !S.solvedAt){ timerInt = setInterval(updateTimer,500); }
+  updateTimer();
+  if(S.solvedAt && solvedRows()===12){ /* already done — let them review */ }
+}
+
+function startFromInput(){
+  const name=$("#nameInput").value.trim();
+  if(!name){ $("#nameInput").focus(); return; }
+  enterGame(name, load(name));
+}
+
+function checkResume(){
+  const name=$("#nameInput").value.trim();
+  const tag=$("#resumeTag");
+  if(name && load(name)){
+    tag.style.display="block";
+    tag.textContent="↺ Welcome back — we'll resume your saved board.";
+  }else tag.style.display="none";
+}
+
+window.addEventListener("DOMContentLoaded",()=>{
+  // global pointer + click wiring
+  document.addEventListener("pointerdown",onPointerDown);
+  document.addEventListener("pointermove",onPointerMove,{passive:false});
+  document.addEventListener("pointerup",onPointerUp);
+  document.addEventListener("pointercancel",()=>{ if(drag){endGhost(drag);clearOver();drag=null;} });
+  $("#board").addEventListener("click",onContainerClick);
+  document.querySelector(".trays").addEventListener("click",onContainerClick);
+
+  $("#startBtn").addEventListener("click",startFromInput);
+  $("#nameInput").addEventListener("keydown",e=>{ if(e.key==="Enter") startFromInput(); });
+  $("#nameInput").addEventListener("input",checkResume);
+
+  $("#checkBtn").addEventListener("click",doCheck);
+  $("#shuffleBtn").addEventListener("click",doShuffle);
+  $("#revealBtn").addEventListener("click",doReveal);
+  $("#resetBtn").addEventListener("click",doReset);
+  $("#switchBtn").addEventListener("click",()=>{
+    save(); stopTimer();
+    $("#app").classList.add("hidden");
+    $("#win").classList.add("hidden");
+    $("#start").classList.remove("hidden");
+    $("#nameInput").value=""; $("#nameInput").focus(); $("#resumeTag").style.display="none";
+  });
+  $("#shareBtn").addEventListener("click",copyResult);
+  $("#playAgainBtn").addEventListener("click",()=>{ $("#win").classList.add("hidden"); doReset(); });
+  $("#reviewBtn").addEventListener("click",()=>{ $("#win").classList.add("hidden"); });
+
+  // prefill name from URL (?name=) for shareable per-player links
+  try{
+    const p=new URLSearchParams(window.location.search).get("name");
+    if(p){ $("#nameInput").value=p; checkResume(); }
+  }catch(_){}
+  $("#nameInput").focus();
+});
+</script>
+</body>
+</html>
